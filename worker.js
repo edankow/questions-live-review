@@ -167,7 +167,9 @@ export class LiveReviewRoom extends DurableObject {
             state.sentProfile = true;
             state.scenarioEdits = input.scenarioEdits === true;
             state.inputTurns = input.inputTurns === true;
-            return { type: 'profile', name: input.name.trim(), scenarioEdits: state.scenarioEdits, inputTurns: state.inputTurns };
+            state.earlyDrafts = input.earlyDrafts === true;
+            return { type: 'profile', name: input.name.trim(), scenarioEdits: state.scenarioEdits,
+                inputTurns: state.inputTurns, earlyDrafts: state.earlyDrafts };
         }
         if (input?.type === 'queue' && state.role === 'guest' && !state.sentQueue &&
             Array.isArray(input.ids) && input.ids.length <= 5000 &&
@@ -197,7 +199,8 @@ export class LiveReviewRoom extends DurableObject {
         if (state.role !== 'host' || state.finished || !partner.sentQueue) return;
 
         const roundComplete = !state.question || (state.rated === state.question && partner.rated === state.question);
-        if (input?.type === 'draft' && roundComplete && state.inputTurns && partner.inputTurns && !state.draft &&
+        const guestCanDraftEarly = state.earlyDrafts && partner.earlyDrafts && partner.rated === state.question;
+        if (input?.type === 'draft' && (roundComplete || guestCanDraftEarly) && state.inputTurns && partner.inputTurns && !state.draft &&
             typeof input.id === 'string' && questionId.test(input.id) && input.id !== state.question) {
             state.draft = input.id;
             return { type: 'draft', id: input.id };
